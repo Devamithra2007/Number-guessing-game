@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guessing Game</title>
+
+<style>
+body{
+    background: linear-gradient(135deg,#141e30,#243b55);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    margin:0;
+    font-family:Arial, sans-serif;
+    overflow:hidden;
+}
+
+/* GAME BOX */
+.game-box{
+    position:relative;
+    text-align:center;
+    background:black;
+    color:white;
+    padding:30px;
+    border-radius:15px;
+    width:420px;
+    box-shadow:0 0 20px rgba(0,255,255,.4);
+}
+
+/* SUCCESS GLOW */
+.success{
+    animation:glow 1s infinite alternate;
+}
+@keyframes glow{
+    from{ box-shadow:0 0 20px lime; }
+    to{ box-shadow:0 0 50px lime; }
+}
+
+/* SHAKE */
+.shake{
+    animation:shake 0.4s;
+}
+@keyframes shake{
+    0%{transform:translateX(0);}
+    25%{transform:translateX(-6px);}
+    50%{transform:translateX(6px);}
+    75%{transform:translateX(-6px);}
+    100%{transform:translateX(0);}
+}
+
+/* INPUT + BUTTON */
+input{
+    padding:10px;
+    width:120px;
+    font-size:16px;
+    border:none;
+    border-radius:5px;
+}
+button{
+    padding:10px 20px;
+    margin-left:10px;
+    font-size:16px;
+    border:none;
+    border-radius:5px;
+    background:cyan;
+    cursor:pointer;
+}
+button:hover{
+    background:lime;
+}
+
+/* FLOATING EMOJIS */
+.emoji{
+    position:absolute;
+    font-size:30px;
+    animation:floatUp 2s linear forwards;
+    pointer-events:none;
+}
+
+@keyframes floatUp{
+    0%{opacity:1; transform:translateY(0) scale(1);}
+    100%{opacity:0; transform:translateY(-120px) scale(1.5);}
+}
+
+/* POPPING PARTICLES */
+.particle{
+    position:absolute;
+    width:10px;
+    height:10px;
+    background:lime;
+    border-radius:50%;
+    animation:pop 1s forwards;
+}
+
+@keyframes pop{
+    0%{transform:scale(1);}
+    100%{transform:translate(var(--x),var(--y)) scale(0); opacity:0;}
+}
+
+/* GAME COMPLETED OVERLAY */
+#game-complete{
+    position:absolute;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.85);
+    color: lime;
+    font-size: 28px;
+    display: flex;
+    justify-content:center;
+    align-items:center;
+    border-radius:15px;
+    z-index:10;
+    display:none;
+    flex-direction: column;
+}
+#game-complete button{
+    margin-top:20px;
+    background:cyan;
+    color:black;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-box" id="game">
+    <h1>Guess the Number (1–100)</h1>
+    <input id="box" type="number">
+    <button id="checkBtn" onclick="check()">Check</button>
+    <p id="totscore"></p>
+    <p id="score">Score : 10</p>
+
+    <!-- Game completed overlay -->
+    <div id="game-complete">
+        🎉 Game Completed! 🎉
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+</div>
+
+<script>
+const box = document.getElementById("box");
+const result = document.getElementById("totscore");
+const scoreText = document.getElementById("score");
+const game = document.getElementById("game");
+const checkBtn = document.getElementById("checkBtn");
+const gameComplete = document.getElementById("game-complete");
+
+let secret = Math.floor(Math.random()*100)+1;
+let score = 10;
+
+/* FLOATING EMOJIS */
+function createEmoji(emoji){
+    const e = document.createElement("div");
+    e.className="emoji";
+    e.innerText = emoji;
+    e.style.left = Math.random()*300 + "px";
+    e.style.top = "80px";
+    game.appendChild(e);
+    setTimeout(()=>e.remove(),5000);
+
+}
+
+/* POP PARTICLES */
+function popParticles(){
+    for(let i=0;i<12;i++){
+        const p = document.createElement("div");
+        p.className="particle";
+        p.style.left="50%";
+        p.style.top="50%";
+        p.style.setProperty("--x",(Math.random()*200-100)+"px");
+        p.style.setProperty("--y",(Math.random()*200-100)+"px");
+        game.appendChild(p);
+        setTimeout(()=>p.remove(),5000);
+    }
+}
+
+/* CHECK GUESS */
+function check(){
+    const guess = Number(box.value);
+    game.classList.remove("shake","success");
+
+    if(guess === secret){
+        result.innerHTML="🎉 You are <b>RIGHT!</b>";
+        score++;
+        game.classList.add("success");
+
+        /* HAPPY EMOJIS + PARTICLES */
+        for(let i=0;i<50;i++) createEmoji("😄");
+        popParticles();
+
+        /* GAME COMPLETED */
+        setTimeout(()=> {
+            gameComplete.style.display="flex";
+            box.disabled = true;
+            checkBtn.disabled = true;
+        },2000);
+
+    } else {
+        result.innerHTML = guess < secret 
+            ? "⬆️ Number is higher!" 
+            : "⬇️ Number is lower!";
+        score--;
+        game.classList.add("shake");
+
+        /* SAD EMOJIS */
+        for(let i=0;i<50;i++) createEmoji("😢");
+        
+    }
+
+    scoreText.textContent="Score : "+score;
+
+    if(score<=0){
+        alert("Game Over 😢");
+        location.reload();
+    }
+}
+
+/* RESTART GAME */
+function restartGame(){
+    secret = Math.floor(Math.random()*100)+1;
+    score = 10;
+    scoreText.textContent="Score : "+score;
+    result.innerHTML="";
+    box.disabled=false;
+    checkBtn.disabled=false;
+    box.value="";
+    game.classList.remove("success","shake");
+    gameComplete.style.display="none";
+    console.log("Secret number:", secret);
+}
+
+console.log("Secret number:", secret);
+</script>
+
+</body>
+</html>
